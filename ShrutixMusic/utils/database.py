@@ -23,6 +23,7 @@ skipdb = mongodb.skipmode
 autoplaydb = mongodb.autoplay
 sudoersdb = mongodb.sudoers
 usersdb = mongodb.tgusersdb
+startedusersdb = mongodb.started_users
 
 active = []
 activevideo = []
@@ -689,6 +690,17 @@ async def add_banned_user(user_id: int):
     if is_gbanned:
         return
     return await blockeddb.insert_one({"user_id": user_id})
+
+
+async def is_started_user(user_id: int) -> bool:
+    user = await startedusersdb.find_one({"user_id": user_id})
+    return bool(user)
+
+
+async def mark_started_user(user_id: int):
+    await startedusersdb.update_one(
+        {"user_id": user_id}, {"$set": {"user_id": user_id}}, upsert=True
+    )
 
 
 async def remove_banned_user(user_id: int):

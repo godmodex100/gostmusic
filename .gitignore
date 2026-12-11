@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.session
+*.session-journal
+.env
+cache/
+downloads/
+log.txt
+old_youtube_full.py
