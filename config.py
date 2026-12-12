@@ -12,6 +12,7 @@ API_HASH = getenv("API_HASH", "")
 
                      
 BOT_TOKEN = getenv("BOT_TOKEN", "")
+BOT_USERNAME = getenv("BOT_USERNAME", "GostMusicProbot")
 
                         
 MONGO_DB_URI = getenv("MONGO_DB_URI", "")
