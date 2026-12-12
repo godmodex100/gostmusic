@@ -13,7 +13,7 @@ from ShrutixMusic.plugins.sudo.sudoers import sudoers_list
 from ShrutixMusic.utils.database import (
     add_served_chat,
     add_served_user,
-    mark_started_user,
+
     blacklisted_chats,
     get_lang,
     is_banned_user,
@@ -37,7 +37,7 @@ MESSAGE_EFFECTS = [
 @LanguageStart
 async def start_pm(client, message: Message, _):
     await add_served_user(message.from_user.id)
-    await mark_started_user(message.from_user.id)
+
     effect_id = random.choice(MESSAGE_EFFECTS)
     name = message.text.split(None, 1)[1] if len(message.text.split()) > 1 else ""
     if name[0:4] == "help":
