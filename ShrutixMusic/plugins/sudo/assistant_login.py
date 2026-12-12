@@ -10,7 +10,8 @@ from pyrogram.errors import (
 )
 from pyrogram.types import Message
 
-from ShrutixMusic import nand
+from ShrutixMusic import LOGGER, nand, userbot
+from ShrutixMusic.core.call import Shruti
 from ShrutixMusic.misc import SUDOERS
 from ShrutixMusic.utils.database import (
     delete_assistant_session,
@@ -151,18 +152,39 @@ async def _finish_login(message: Message, state: dict, slot: int):
         me = await login_client.get_me()
         session_string = await login_client.export_session_string()
         await save_assistant_session(slot, session_string, message.from_user.id)
+        assistant_me = await userbot.activate(slot, session_string)
+        try:
+            await Shruti.activate(slot, session_string)
+        except Exception as call_exc:
+            LOGGER(__name__).error(
+                "Assistant %s saved, but PyTgCalls activation failed: %s: %s",
+                slot,
+                type(call_exc).__name__,
+                call_exc,
+            )
+            try:
+                await login_client.disconnect()
+            except Exception:
+                pass
+            pending.pop(message.from_user.id, None)
+            await message.reply_text(
+                "⚠️ Session saved, but voice-call activation failed.\nUse /restart to load it fully."
+            )
+            return
         try:
             await login_client.disconnect()
         except Exception:
             pass
         pending.pop(message.from_user.id, None)
         await message.reply_text(
-            f"✅ **Assistant {slot} saved** as {me.first_name} (`{me.id}`).\n\n"
-            "Run /restart so the bot loads it. This session string is stored server-side, not in chat."
+            f"✅ **Assistant {slot} activated** as {assistant_me.first_name} (`{assistant_me.id}`).\n\n"
+            "You can use it in a group immediately. The session is stored server-side, not in chat."
         )
     except Exception as exc:
         _cleanup(message.from_user.id)
-        await message.reply_text(f"❌ Failed to export session: `{type(exc).__name__}`.")
+        await message.reply_text(
+            f"❌ Failed to save/activate session: `{type(exc).__name__}`. Try /addassistant again."
+        )
 
 
 @nand.on_message(filters.command(["assistantlist"]) & SUDOERS)

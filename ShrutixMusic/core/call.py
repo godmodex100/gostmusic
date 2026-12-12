@@ -115,6 +115,51 @@ class Call(PyTgCalls):
             self._chat_locks[chat_id] = lock
         return lock
 
+    async def activate(self, slot: int, session_string: str):
+        if slot not in (1, 2, 3, 4, 5):
+            raise ValueError("Assistant slot must be between 1 and 5")
+
+        client_attr = f"userbot{slot}"
+        call_attr = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}[slot]
+        old_call = getattr(self, call_attr, None)
+        old_client = getattr(self, client_attr, None)
+
+        if old_call is not None:
+            try:
+                if getattr(old_call, "is_connected", False):
+                    await old_call.stop()
+            except Exception as exc:
+                LOGGER(__name__).warning(
+                    "Old PyTgCalls assistant %s did not stop cleanly: %s", slot, exc
+                )
+
+        if old_client is not None:
+            try:
+                if old_client.is_connected:
+                    await old_client.stop()
+            except Exception as exc:
+                LOGGER(__name__).warning(
+                    "Old assistant client %s did not stop cleanly: %s", slot, exc
+                )
+
+        client = Client(
+            name=f"ShrutiXAss{slot}",
+            api_id=config.API_ID,
+            api_hash=config.API_HASH,
+            session_string=session_string,
+        )
+        py_tg_calls = PyTgCalls(client, cache_duration=100)
+        await py_tg_calls.start()
+
+        setattr(self, client_attr, client)
+        setattr(self, call_attr, py_tg_calls)
+        setattr(config, f"STRING{slot}", session_string)
+
+        if not getattr(self, "_decorators_installed", False):
+            await self.decorators()
+
+        return client.me
+
     async def _assistant_join(self, assistant, chat_id: int, stream, _):
         try:
             await assistant.play(
@@ -567,6 +612,7 @@ class Call(PyTgCalls):
                 ChatUpdate.Status.LEFT_CALL
             ))(stream_services_handler)
             client.on_update(pt_filters.stream_end(StreamEnded.Type.AUDIO))(stream_end_handler)
+        self._decorators_installed = True
 
 
 Shruti = Call()

@@ -5,6 +5,7 @@ from ..logging import LOGGER
 
 assistants = []
 assistantids = []
+assistant_slot_attrs = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
 
 class Userbot(Client):
     def __init__(self):
@@ -43,6 +44,44 @@ class Userbot(Client):
             session_string=str(config.STRING5),
             no_updates=True,
         )
+
+    async def activate(self, slot: int, session_string: str):
+        attr = assistant_slot_attrs[slot]
+        old = getattr(self, attr, None)
+        if old is not None:
+            try:
+                if old.is_connected:
+                    await old.stop()
+            except Exception:
+                pass
+
+        client = Client(
+            name=f"ShrutiXAss{slot}",
+            api_id=config.API_ID,
+            api_hash=config.API_HASH,
+            session_string=session_string,
+            no_updates=True,
+        )
+        await client.start()
+        try:
+            await client.join_chat("ShrutiBots")
+            await client.join_chat("ShrutiSupportChat")
+        except Exception:
+            pass
+        try:
+            await client.send_message(
+                config.LOGGER_ID, f"✅ Assistant {slot} added via Telegram"
+            )
+        except Exception:
+            pass
+
+        setattr(self, attr, client)
+        if slot not in assistants:
+            assistants.append(slot)
+        if client.me.id not in assistantids:
+            assistantids.append(client.me.id)
+        setattr(config, f"STRING{slot}", session_string)
+        return client.me
 
     async def start(self):
         LOGGER(__name__).info(f"Starting Assistants...")
