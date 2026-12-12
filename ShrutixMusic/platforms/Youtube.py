@@ -197,6 +197,14 @@ def extract_vidid(q):
     return m.group(1) if m else None
 
 
+def safe_file_id(value):
+    vid = extract_vidid(value)
+    if vid:
+        return vid
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "_", str(value or "").strip())[:64]
+    return cleaned or "track"
+
+
 async def check_file_size(link):
     def _parse(f):
         return sum(x.get("filesize", 0) for x in f) if f else 0
@@ -579,7 +587,7 @@ class YouTubeAPI:
         dl_type = "video" if video else "audio"
         link = self._clean_link(link)
         now = time.time()
-        vidid = extract_vidid(link) or link
+        vidid = safe_file_id(link)
         ck = f"{vidid}_{dl_type}"
         if ck in self._recent_prefetches and now - self._recent_prefetches[ck] < 30:
             return True
@@ -667,14 +675,14 @@ class YouTubeAPI:
         if API_URL:
             dt = "video" if (video or songvideo) else "audio"
             link = self._clean_link(link)
-            vidid = extract_vidid(link) or link
+            vidid = safe_file_id(link)
             ext = "mp4" if dt == "video" else "mp3"
             if songvideo:
-                fp = f"downloads/{title}.mp4"
+                fp = f"downloads/{safe_file_id(title)}.mp4"
                 if await _dl_api(link, "video", fp):
                     return fp
             elif songaudio:
-                fp = f"downloads/{title}.mp3"
+                fp = f"downloads/{safe_file_id(title)}.mp3"
                 if await _dl_api(link, "audio", fp):
                     return fp
             else:
@@ -719,7 +727,7 @@ class YouTubeAPI:
                 {
                     **_base_opts,
                     "format": f"{format_id}+140",
-                    "outtmpl": f"downloads/{title}",
+                    "outtmpl": f"downloads/{safe_file_id(title)}",
                     "prefer_ffmpeg": True,
                     "merge_output_format": "mp4",
                 }
@@ -730,7 +738,7 @@ class YouTubeAPI:
                 {
                     **_base_opts,
                     "format": format_id,
-                    "outtmpl": f"downloads/{title}.%(ext)s",
+                    "outtmpl": f"downloads/{safe_file_id(title)}.%(ext)s",
                     "prefer_ffmpeg": True,
                     "postprocessors": [
                         {
@@ -744,10 +752,10 @@ class YouTubeAPI:
 
         if songvideo:
             await loop.run_in_executor(None, _song_video_dl)
-            return f"downloads/{title}.mp4"
+            return f"downloads/{safe_file_id(title)}.mp4"
         if songaudio:
             await loop.run_in_executor(None, _song_audio_dl)
-            return f"downloads/{title}.mp3"
+            return f"downloads/{safe_file_id(title)}.mp3"
         if video:
             if await is_on_off(1):
                 direct = True
