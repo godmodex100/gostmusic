@@ -76,6 +76,9 @@ class Userbot(Client):
             pass
 
         setattr(self, attr, client)
+        client.id = client.me.id
+        client.name = client.me.mention
+        client.username = client.me.username
         if slot not in assistants:
             assistants.append(slot)
         if client.me.id not in assistantids:
