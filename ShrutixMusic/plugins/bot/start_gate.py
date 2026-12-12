@@ -1,7 +1,7 @@
 import time
 
 from pyrogram import filters
-from pyrogram.enums import ChatMemberStatus
+from pyrogram.enums import ChatMemberStatus, ParseMode
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 import config
@@ -49,7 +49,7 @@ async def start_gate(client, message: Message):
         reply_markup=InlineKeyboardMarkup(
             [[InlineKeyboardButton("🔗 Start the Bot", url=f"https://t.me/{config.BOT_USERNAME}")]]
         ),
-        parse_mode="html",
+        parse_mode=ParseMode.HTML,
     )
 
 
