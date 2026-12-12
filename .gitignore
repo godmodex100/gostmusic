@@ -7,3 +7,5 @@ cache/
 downloads/
 log.txt
 old_youtube_full.py
+
+gen_session.py
