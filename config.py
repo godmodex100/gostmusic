@@ -77,6 +77,26 @@ STRING3 = getenv("STRING_SESSION3")
 STRING4 = getenv("STRING_SESSION4")
 STRING5 = getenv("STRING_SESSION5")
 
+
+def _load_assistant_overrides():
+    try:
+        from pymongo import MongoClient
+
+        if not MONGO_DB_URI:
+            return
+        client = MongoClient(MONGO_DB_URI, serverSelectionTimeoutMS=5000)
+        db = client["ShrutiBots"]
+        for i in range(1, 6):
+            doc = db.assistant_sessions.find_one({"slot": f"assistant_{i}"})
+            if doc and doc.get("session_string"):
+                globals()[f"STRING{i}"] = doc["session_string"]
+        client.close()
+    except Exception as exc:
+        print(f"assistant session override load failed: {type(exc).__name__}: {exc}")
+
+
+_load_assistant_overrides()
+
 BANNED_USERS = filters.user()
 adminlist = {}
 lyrical = {}

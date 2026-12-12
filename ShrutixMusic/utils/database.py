@@ -1,4 +1,5 @@
 import random
+from datetime import datetime, timezone
 from typing import Dict, List, Union
 
 from ShrutixMusic import userbot
@@ -661,6 +662,33 @@ async def remove_sudo(user_id: int) -> bool:
         {"sudo": "sudo"}, {"$set": {"sudoers": sudoers}}, upsert=True
     )
     return True
+
+
+assistant_sessions = mongodb.assistant_sessions
+
+
+async def save_assistant_session(slot: int, session_string: str, user_id: int) -> bool:
+    await assistant_sessions.update_one(
+        {"slot": f"assistant_{slot}"},
+        {
+            "$set": {
+                "session_string": session_string,
+                "added_by": user_id,
+                "added_at": datetime.now(timezone.utc),
+            }
+        },
+        upsert=True,
+    )
+    return True
+
+
+async def delete_assistant_session(slot: int) -> bool:
+    result = await assistant_sessions.delete_one({"slot": f"assistant_{slot}"})
+    return result.deleted_count > 0
+
+
+async def get_assistant_sessions() -> list:
+    return [doc async for doc in assistant_sessions.find().sort("slot", 1)]
 
 
 async def get_banned_users() -> list:
